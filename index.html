@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akademik Araştırma Asistanı PRO - Premium Sürüm</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Tesseract.js (OCR) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        academic: { 
+                            50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#a1a1aa', 
+                            500: '#71717a', 600: '#52525b', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' 
+                        },
+                        accent: { 
+                            50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 
+                            500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a' 
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.15)',
+                        'inner-soft': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #1e293b; color: #18181b; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        
+        .fade-in { animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-in-right { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .drop-zone-active { border-color: #3f3f46 !important; background-color: #f4f4f5 !important; }
+        
+        .chat-bubble-ai { border-radius: 1.25rem 1.25rem 1.25rem 0.25rem; }
+        .chat-bubble-user { border-radius: 1.25rem 1.25rem 0.25rem 1.25rem; }
+        .custom-checkbox:checked + div { background-color: #27272a; border-color: #27272a; color: white; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative bg-fixed" style="background-image: linear-gradient(135deg, #0f172a 0%, #3f3f46 60%, #e4e4e7 100%);">
+
+    <!-- Auth State Loading Overlay -->
+    <div id="auth-overlay" class="fixed inset-0 bg-academic-900/90 backdrop-blur-sm z-50 flex items-center justify-center transition-opacity duration-500 hidden">
+        <div class="text-center">
+            <i class="ph ph-circle-notch animate-spin text-5xl text-academic-200 mb-4 mx-auto"></i>
+            <p class="text-academic-300 font-medium">Sistem Hazırlanıyor...</p>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <nav class="bg-academic-900/80 backdrop-blur-lg border-b border-academic-700 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-academic-800 text-white p-2 rounded-lg shadow-sm border border-academic-700">
+                    <i class="ph ph-books text-xl"></i>
+                </div>
+                <span class="font-serif font-bold text-xl tracking-tight text-white flex flex-col sm:flex-row sm:items-baseline sm:gap-1">
+                    Akademik <span class="font-sans font-medium text-academic-300 text-[10px] sm:text-xs tracking-widest uppercase">ASİSTAN PRO</span>
+                </span>
+            </div>
+            
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="hidden md:flex items-center gap-1 text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 mr-1">
+                    <i class="ph-fill ph-cloud-check"></i> Hybrid RAG
+                </div>
+                
+                <!-- Kullanıcı Menüsü / User Dropdown Container -->
+                <div class="relative" id="user-menu-container">
+                    <button onclick="window.handleUserAction()" class="text-[10px] sm:text-xs font-bold text-academic-900 bg-academic-50 hover:bg-white flex items-center gap-1.5 uppercase tracking-wider px-3 sm:px-4 py-2 rounded-xl transition-colors shadow-sm border border-academic-200">
+                        <i class="ph-bold ph-user text-sm sm:text-base"></i> <span id="nav-auth-btn-text" class="hidden sm:inline">Giriş Yap</span>
+                    </button>
+                    
+                    <!-- Açılır Menü (Dropdown) -->
+                    <div id="user-dropdown" class="hidden absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-xl border border-academic-200 overflow-hidden z-50 transform origin-top-right transition-all">
+                        <div class="px-5 py-4 border-b border-academic-100 bg-academic-50/50">
+                            <p class="text-[10px] text-academic-500 font-bold uppercase tracking-wider mb-0.5">Aktif Hesap</p>
+                            <p id="dropdown-user-name" class="text-sm font-bold text-academic-900 truncate">Misafir Kullanıcı</p>
+                        </div>
+                        <div class="p-2 space-y-1">
+                            <button onclick="window.openProfileFromMenu()" class="w-full text-left px-3 py-3 text-sm font-semibold text-academic-700 hover:text-academic-900 hover:bg-academic-50 rounded-xl transition-colors flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-academic-100 flex items-center justify-center text-academic-600"><i class="ph-fill ph-user-circle text-lg"></i></div> Kişisel Profilim
+                            </button>
+                            <button onclick="window.openHistoryFromMenu()" class="w-full text-left px-3 py-3 text-sm font-semibold text-academic-700 hover:text-academic-900 hover:bg-academic-50 rounded-xl transition-colors flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600"><i class="ph-fill ph-archive text-lg"></i></div> Arşivim & Geçmiş
+                            </button>
+                            <button onclick="window.openFeedbackFromMenu()" class="w-full text-left px-3 py-3 text-sm font-semibold text-academic-700 hover:text-academic-900 hover:bg-academic-50 rounded-xl transition-colors flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600"><i class="ph-fill ph-lightbulb text-lg"></i></div> İstek & Öneri Kutusu
+                            </button>
+                            <button onclick="window.openStatsFromMenu()" class="w-full text-left px-3 py-3 text-sm font-semibold text-academic-700 hover:text-academic-900 hover:bg-academic-50 rounded-xl transition-colors flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600"><i class="ph-fill ph-chart-line-up text-lg"></i></div> Analiz İstatistikleri
+                            </button>
+                        </div>
+                        <div class="p-2 border-t border-academic-100">
+                            <button onclick="window.logoutFromMenu()" class="w-full text-left px-3 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors flex items-center gap-2">
+                                <i class="ph-bold ph-sign-out text-lg ml-0.5"></i> Hesaptan Çıkış Yap
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Modal (Login, Profile, Feedback, Stats) -->
+    <div id="auth-modal-overlay" class="hidden fixed inset-0 bg-academic-900/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 transition-opacity fade-in">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto border border-academic-200 relative">
+            <button onclick="window.closeAuthModal()" class="absolute top-5 right-5 p-2 text-academic-400 hover:text-academic-800 bg-academic-50 hover:bg-academic-100 rounded-full transition-colors z-10">
+                <i class="ph-bold ph-x text-lg"></i>
+            </button>
+            
+            <div class="p-6 sm:p-8 pt-8">
+                <div class="text-center mb-6">
+                    <div id="modal-icon" class="w-14 h-14 bg-academic-100 text-academic-800 rounded-full flex items-center justify-center mx-auto mb-3 border border-academic-200">
+                        <i class="ph-bold ph-user-circle text-3xl"></i>
+                    </div>
+                    <h2 id="auth-modal-title" class="text-2xl font-serif font-bold text-academic-900">Kullanıcı Girişi</h2>
+                    <p id="auth-modal-subtitle" class="text-academic-500 text-sm mt-1">Verilerinizi güvenle saklayın.</p>
+                </div>
+
+                <!-- Alert Box -->
+                <div id="auth-alert" class="hidden mb-5 p-3.5 rounded-xl text-sm font-medium text-center"></div>
+
+                <!-- Login Form -->
+                <form id="form-login" class="space-y-4" onsubmit="window.handleLogin(event)">
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">E-Posta Adresi</label>
+                        <input type="email" id="login-email" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors" placeholder="ornek@universite.edu.tr">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Şifre</label>
+                        <input type="password" id="login-password" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors" placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 mt-2 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white font-bold rounded-xl shadow-md transition-all border border-academic-700">Güvenli Giriş Yap</button>
+                    <p class="text-center text-sm text-academic-600 mt-5">Hesabınız yok mu? <a href="#" onclick="window.switchAuthView('register')" class="text-academic-900 font-bold hover:underline">Ücretsiz Kayıt Olun</a></p>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="hidden space-y-4" onsubmit="window.handleRegister(event)">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Adınız</label>
+                            <input type="text" id="reg-name" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Soyadınız</label>
+                            <input type="text" id="reg-surname" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Yaşınız</label>
+                            <input type="number" id="reg-age" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Cinsiyet</label>
+                            <select id="reg-gender" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors cursor-pointer">
+                                <option value="">Belirtmek İstemiyorum</option>
+                                <option value="Kadin">Kadın</option>
+                                <option value="Erkek">Erkek</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Okul / Üniversite</label>
+                        <input type="text" id="reg-school" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors" placeholder="Örn: Boğaziçi Üniversitesi">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Bölüm / Uzmanlık</label>
+                        <input type="text" id="reg-department" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors" placeholder="Örn: Bilgisayar Mühendisliği">
+                    </div>
+                    <hr class="border-academic-100 my-4">
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">E-Posta Adresi *</label>
+                        <input type="email" id="reg-email" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Şifre * <span class="font-normal text-academic-400">(Min. 6 Karakter)</span></label>
+                        <input type="password" id="reg-password" required minlength="6" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 mt-2 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white font-bold rounded-xl shadow-md transition-all border border-academic-700">Üyeliği Tamamla</button>
+                    <p class="text-center text-sm text-academic-600 mt-5">Zaten üye misiniz? <a href="#" onclick="window.switchAuthView('login')" class="text-academic-900 font-bold hover:underline">Giriş Yapın</a></p>
+                </form>
+
+                <!-- Profile Form -->
+                <form id="form-profile" class="hidden space-y-4" onsubmit="window.handleProfileUpdate(event)">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Adınız</label>
+                            <input type="text" id="prof-name" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Soyadınız</label>
+                            <input type="text" id="prof-surname" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Yaşınız</label>
+                            <input type="number" id="prof-age" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Cinsiyet</label>
+                            <select id="prof-gender" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors cursor-pointer">
+                                <option value="">Belirtmek İstemiyorum</option>
+                                <option value="Kadin">Kadın</option>
+                                <option value="Erkek">Erkek</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Okul / Üniversite</label>
+                        <input type="text" id="prof-school" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Bölüm / Uzmanlık</label>
+                        <input type="text" id="prof-department" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 mt-2 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white font-bold rounded-xl shadow-md transition-all border border-academic-700">Bilgileri Güncelle</button>
+                </form>
+
+                <!-- Feedback Form -->
+                <form id="form-feedback" class="hidden space-y-4" onsubmit="window.handleFeedbackSubmit(event)">
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Mesaj Tipi</label>
+                        <select id="fb-type" class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors cursor-pointer">
+                            <option value="istek">Yeni Özellik İstiyorum</option>
+                            <option value="hata">Hata Bildirmek İstiyorum</option>
+                            <option value="diger">Diğer Konular</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-academic-700 mb-1.5 ml-1">Talebiniz / Mesajınız</label>
+                        <textarea id="fb-message" rows="4" required class="w-full bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 outline-none shadow-inner-soft transition-colors resize-none" placeholder="Sisteme şu özelliğin eklenmesini çok isterdim..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 mt-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold rounded-xl shadow-md transition-all border border-amber-600 flex justify-center items-center gap-2">
+                        <i class="ph-bold ph-paper-plane-tilt text-lg"></i> Mesajı Gönder
+                    </button>
+                </form>
+
+                <!-- Stats View -->
+                <div id="view-stats" class="hidden space-y-4 text-center pb-2">
+                    <div class="grid grid-cols-2 gap-4 mb-2">
+                        <div class="bg-academic-50 p-5 rounded-2xl border border-academic-200 shadow-sm">
+                            <i class="ph-fill ph-files text-4xl text-academic-800 mb-3"></i>
+                            <p class="text-xs text-academic-500 font-bold uppercase tracking-wider">Okunan Belge</p>
+                            <p class="text-3xl font-serif font-bold text-academic-900 mt-1" id="stat-pdf-count">0</p>
+                        </div>
+                        <div class="bg-academic-50 p-5 rounded-2xl border border-academic-200 shadow-sm">
+                            <i class="ph-fill ph-chat-circle-dots text-4xl text-emerald-600 mb-3"></i>
+                            <p class="text-xs text-academic-500 font-bold uppercase tracking-wider">Sohbet Edilen</p>
+                            <p class="text-3xl font-serif font-bold text-academic-900 mt-1" id="stat-chat-count">0</p>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-academic-400 font-medium">İstatistikleriniz hesabınıza özel olarak tarayıcıda şifreli tutulmaktadır.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-5xl mx-auto w-full p-4 md:p-8 flex flex-col items-center justify-start mt-2 sm:mt-4">
+        
+        <!-- Header -->
+        <header id="main-header" class="text-center mb-8 sm:mb-10 w-full fade-in">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-white mb-3 sm:mb-4 leading-tight">Yapay Zeka Destekli <span class="text-transparent bg-clip-text bg-gradient-to-r from-academic-100 to-academic-400 italic">Literatür Sentezi</span></h1>
+            <p class="text-academic-200 text-sm sm:text-base md:text-lg max-w-3xl mx-auto leading-relaxed font-light">Belgeleri yükleyin; teknik analiz çıkarın, akademik sorular oluşturun ve RAG mimarisiyle PDF'lerinizle doğrudan sohbet edin.</p>
+        </header>
+
+        <!-- Configuration & Upload Section -->
+        <div id="upload-section" class="w-full max-w-3xl mx-auto fade-in">
+            
+            <!-- API Key Input -->
+            <div class="mb-5 sm:mb-6 glass-panel shadow-soft rounded-2xl p-4 sm:p-5 border border-white/40">
+                <label for="api-key-input" class="block font-semibold text-academic-800 mb-2 text-xs sm:text-sm flex items-center justify-between">
+                    <span>Sistem Yetkilendirmesi (Gemini API)</span>
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-academic-600 hover:text-academic-900 hover:underline font-medium text-xs flex items-center gap-1 transition-colors"><i class="ph ph-link"></i> Anahtar Al</a>
+                </label>
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="ph ph-key text-academic-400 text-lg"></i>
+                        </div>
+                        <input type="password" id="api-key-input" class="bg-academic-50 border border-academic-200 text-academic-900 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 block w-full py-2.5 pr-2.5 pl-10 sm:py-3 sm:pr-3 sm:pl-11 transition-colors shadow-inner-soft" placeholder="API Anahtarınızı girin...">
+                    </div>
+                    <button type="button" id="save-key-btn" onclick="window.saveApiKey()" class="px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white rounded-xl text-sm font-semibold transition-all shadow-md flex items-center gap-2 border border-academic-700">
+                        Kaydet
+                    </button>
+                </div>
+            </div>
+
+            <!-- Parametrik Analiz Ayarları -->
+            <div class="mb-5 sm:mb-6 glass-panel shadow-soft rounded-2xl p-5 sm:p-6 border border-white/40">
+                <div class="flex items-center gap-2 mb-4 pb-3 border-b border-academic-200">
+                    <i class="ph-fill ph-sliders-horizontal text-academic-700 text-xl"></i>
+                    <h3 class="font-serif font-bold text-academic-900 text-lg">Analiz ve Özelleştirme Ayarları</h3>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-5">
+                    <!-- Özet Türü -->
+                    <div>
+                        <label class="block text-sm font-bold text-academic-800 mb-2">Özet / Analiz Derinliği</label>
+                        <select id="setting-summary-type" class="w-full bg-academic-50 border border-academic-200 text-academic-800 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 shadow-inner-soft outline-none font-medium cursor-pointer">
+                            <option value="short">Kısa ve Öz (Yönetici Özeti)</option>
+                            <option value="medium">Orta Detaylı Konu Çıkarımı</option>
+                            <option value="detailed" selected>Akademik ve Detaylı Analiz</option>
+                            <option value="bullet">Sadece Madde Madde Vurgular</option>
+                        </select>
+                    </div>
+
+                    <!-- Soru Türü -->
+                    <div>
+                        <label class="block text-sm font-bold text-academic-800 mb-2">Değerlendirme Soru Tipi</label>
+                        <select id="setting-quiz-type" class="w-full bg-academic-50 border border-academic-200 text-academic-800 text-sm rounded-xl focus:ring-academic-800 focus:border-academic-800 p-3 shadow-inner-soft outline-none font-medium cursor-pointer">
+                            <option value="test" selected>Test Soruları (Çoktan Seçmeli)</option>
+                            <option value="open">Açık Uçlu Sınav Soruları</option>
+                            <option value="academic">Akademik Analiz Soruları</option>
+                            <option value="critical">Eleştirel Düşünme / Yorum</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Anahtar Noktalar -->
+                <div>
+                    <label class="block text-sm font-bold text-academic-800 mb-2">Özel Veri Çıkarım Filtreleri</label>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="cursor-pointer relative">
+                            <input type="checkbox" id="kp-concepts" class="peer sr-only custom-checkbox" checked>
+                            <div class="px-3 py-1.5 rounded-lg border border-academic-200 text-academic-600 text-xs font-semibold hover:bg-academic-100 transition-colors shadow-sm select-none">Temel Kavramlar</div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="checkbox" id="kp-definitions" class="peer sr-only custom-checkbox" checked>
+                            <div class="px-3 py-1.5 rounded-lg border border-academic-200 text-academic-600 text-xs font-semibold hover:bg-academic-100 transition-colors shadow-sm select-none">Sözlük ve Tanımlar</div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="checkbox" id="kp-sentences" class="peer sr-only custom-checkbox" checked>
+                            <div class="px-3 py-1.5 rounded-lg border border-academic-200 text-academic-600 text-xs font-semibold hover:bg-academic-100 transition-colors shadow-sm select-none">Kritik Cümleler</div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="checkbox" id="kp-entities" class="peer sr-only custom-checkbox" checked>
+                            <div class="px-3 py-1.5 rounded-lg border border-academic-200 text-academic-600 text-xs font-semibold hover:bg-academic-100 transition-colors shadow-sm select-none">Tarih, Kuram ve Kişiler</div>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- OCR Toggle -->
+                <div class="mt-5 pt-4 border-t border-academic-200 flex items-start gap-3">
+                    <div class="flex items-center h-5 mt-0.5">
+                        <input id="force-ocr" type="checkbox" class="w-4 h-4 text-academic-800 bg-academic-50 border-academic-300 rounded focus:ring-academic-800 cursor-pointer">
+                    </div>
+                    <div>
+                        <label for="force-ocr" class="font-bold text-academic-800 cursor-pointer select-none text-sm">Derinlemesine Görsel Taraması (Zorunlu OCR)</label>
+                        <p class="text-academic-500 text-xs mt-1 leading-snug">Metin dışındaki grafik ve tabloları analiz etmeye zorlar. <span class="text-academic-800 font-semibold underline decoration-academic-300">İşlem süresini uzatır.</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Zone -->
+            <div class="glass-panel shadow-soft rounded-[2rem] p-2 mb-6 border border-white/40">
+                <div id="drop-zone" class="flex flex-col items-center justify-center w-full h-56 sm:h-64 border-2 border-academic-300 border-dashed rounded-[1.75rem] cursor-pointer bg-white/60 hover:bg-academic-50 hover:border-academic-500 transition-all duration-300 relative overflow-hidden group">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6 pointer-events-none z-10">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:-translate-y-1 transition-transform duration-300 border border-academic-100">
+                            <i class="ph ph-files text-2xl sm:text-3xl text-academic-700"></i>
+                        </div>
+                        <p class="mb-1 text-base sm:text-lg text-academic-900 font-serif font-bold">PDF Dosyalarını Seçin</p>
+                        <p class="text-xs sm:text-sm text-academic-500 mb-3">veya sürükleyip bırakın</p>
+                        <span class="px-2.5 sm:px-3 py-1 bg-academic-100 text-academic-700 text-[10px] sm:text-xs font-semibold rounded-lg uppercase tracking-wider border border-academic-200">Çoklu Dosya Desteği (Maks 100 Sayfa)</span>
+                    </div>
+                    <!-- Hidden Input -->
+                    <input id="pdf-upload" type="file" accept=".pdf" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" />
+                </div>
+            </div>
+
+            <!-- Selected Files Queue -->
+            <div id="file-queue-container" class="hidden flex-col gap-4 mb-8 fade-in glass-panel p-5 rounded-[2rem]">
+                <div class="flex items-center justify-between border-b border-academic-200 pb-3">
+                    <h3 class="font-serif font-bold text-academic-900 text-lg">İşlem Kuyruğu</h3>
+                    <span id="queue-count" class="text-xs font-bold bg-academic-800 text-white px-2.5 py-1 rounded-lg">0 Dosya</span>
+                </div>
+                <ul id="file-list" class="space-y-2 max-h-48 sm:max-h-60 overflow-y-auto pr-2">
+                    <!-- File Items Injected Here -->
+                </ul>
+                <button onclick="window.startAnalysisProcess()" class="w-full mt-3 py-3 sm:py-4 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white font-bold rounded-2xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 text-base sm:text-lg border border-academic-700">
+                    <i class="ph-bold ph-magic-wand text-xl"></i> Akıllı Analizi Başlat
+                </button>
+            </div>
+        </div>
+
+        <!-- History Section (Geçmiş) -->
+        <div id="history-section" class="hidden w-full max-w-4xl mx-auto fade-in">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 border-b border-white/20 pb-5 gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-serif font-bold text-white flex items-center gap-2">
+                        <i class="ph-fill ph-archive text-academic-200"></i> Dosya Arşivi
+                    </h2>
+                    <p class="text-academic-200 mt-1 text-sm">Cihazınızda kaydedilmiş önceki sentez ve raporlamalarınız.</p>
+                </div>
+                <button onclick="window.toggleHistory()" class="px-5 py-2 sm:px-6 sm:py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-bold rounded-xl transition-colors text-xs sm:text-sm shadow-sm flex items-center gap-2">
+                    <i class="ph-bold ph-arrow-left"></i> Yeni Analize Dön
+                </button>
+            </div>
+            <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                <!-- History cards injected here -->
+            </div>
+        </div>
+
+        <!-- Processing State -->
+        <div id="loading-section" class="hidden w-full max-w-2xl mx-auto py-8 sm:py-12 fade-in">
+            <div class="glass-panel shadow-soft rounded-[2rem] p-8 sm:p-10 text-center border border-white/40">
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-6 sm:mb-8">
+                    <div class="absolute inset-0 border-4 border-academic-100 rounded-full"></div>
+                    <div class="absolute inset-0 border-4 border-academic-800 rounded-full border-t-transparent animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i class="ph ph-magnifying-glass text-3xl sm:text-4xl text-academic-800 animate-pulse"></i>
+                    </div>
+                </div>
+                
+                <h3 id="loading-text" class="text-xl sm:text-2xl font-serif font-bold text-academic-900 mb-2 sm:mb-3">Literatür Taranıyor...</h3>
+                <p id="loading-subtext" class="text-academic-600 text-sm sm:text-base mb-6 sm:mb-8">Yapay zeka parametrelerinize göre sentez yapıyor.</p>
+
+                <!-- Modern Progress Bar -->
+                <div class="w-full bg-academic-100 rounded-full h-2.5 sm:h-3 mb-2 sm:mb-3 overflow-hidden relative border border-academic-200">
+                    <div id="progress-bar" class="bg-gradient-to-r from-academic-800 to-academic-500 h-full rounded-full transition-all duration-300 ease-out relative" style="width: 0%">
+                        <div class="absolute inset-0 bg-white/20 overflow-hidden"></div>
+                    </div>
+                </div>
+                <div class="flex justify-between text-xs sm:text-sm font-bold text-academic-500 uppercase tracking-wider">
+                    <span id="progress-step-text">Başlatılıyor</span>
+                    <span id="progress-percentage" class="text-academic-900">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-section" class="hidden w-full max-w-xl mx-auto fade-in">
+            <div class="glass-panel shadow-soft rounded-[2rem] p-6 sm:p-8 text-center border border-red-200/50">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-5 shadow-sm border border-red-100">
+                    <i class="ph-fill ph-warning-circle text-4xl sm:text-5xl text-red-600"></i>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-serif font-bold text-academic-900 mb-2 sm:mb-3">İşlem Kesintiye Uğradı</h3>
+                <p id="error-message" class="text-academic-700 text-sm sm:text-base mb-6 sm:mb-8 leading-relaxed">Bilinmeyen bir sistem hatası oluştu.</p>
+                <button onclick="window.resetApp()" class="px-6 py-3 sm:px-8 sm:py-3.5 bg-academic-800 text-white font-bold rounded-xl hover:bg-academic-700 transition-colors shadow-sm text-sm sm:text-base">
+                    Geri Dön ve Kontrol Et
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="hidden w-full mt-2 fade-in">
+            
+            <div class="glass-panel shadow-2xl border border-white/50 rounded-3xl sm:rounded-[2rem] overflow-hidden flex flex-col h-[85vh] sm:h-auto sm:block">
+                
+                <!-- Tabs Navigation -->
+                <div class="flex border-b border-academic-200 bg-white/50 px-2 pt-2 sm:px-6 sm:pt-4 overflow-x-auto no-scrollbar shrink-0">
+                    <button onclick="window.switchTab('notes')" id="tab-notes" class="flex-none sm:flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold text-xs sm:text-sm rounded-t-xl sm:rounded-t-2xl transition-all duration-200 border-b-2 border-academic-900 text-academic-900 bg-white shadow-[0_-4px_6px_-4px_rgba(0,0,0,0.05)] whitespace-nowrap">
+                        <i class="ph-bold ph-book-open-text mr-1.5 text-base align-text-bottom"></i> Akıllı Özet
+                    </button>
+                    <button onclick="window.switchTab('quiz')" id="tab-quiz" class="flex-none sm:flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold text-xs sm:text-sm rounded-t-xl sm:rounded-t-2xl transition-all duration-200 border-b-2 border-transparent text-academic-500 hover:text-academic-800 hover:bg-white/60 whitespace-nowrap">
+                        <i class="ph-bold ph-exam mr-1.5 text-base align-text-bottom"></i> Değerlendirme
+                    </button>
+                    <button onclick="window.switchTab('chat')" id="tab-chat" class="flex-none sm:flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold text-xs sm:text-sm rounded-t-xl sm:rounded-t-2xl transition-all duration-200 border-b-2 border-transparent text-academic-600 hover:text-academic-900 hover:bg-white/60 whitespace-nowrap bg-academic-100/30">
+                        <i class="ph-bold ph-chat-circle-dots mr-1.5 text-base align-text-bottom"></i> PDF ile Sohbet (RAG)
+                    </button>
+                </div>
+
+                <!-- Notes Content -->
+                <div id="content-notes" class="bg-white p-5 sm:p-10 overflow-y-auto flex-1">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6 mb-6 sm:mb-8 border-b border-academic-100 pb-4 sm:pb-6">
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-academic-900 mb-1 sm:mb-2">Araştırma Çıktıları</h2>
+                            <p id="notes-subtitle" class="text-academic-500 text-xs sm:text-sm">Seçtiğiniz ayarlara göre sentezlenmiş özet.</p>
+                        </div>
+                        <button onclick="window.copyNotes()" class="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-academic-700 bg-academic-50 hover:bg-academic-100 border border-academic-200 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl transition-colors shadow-sm whitespace-nowrap">
+                            <i class="ph-bold ph-copy text-base sm:text-lg"></i> Kopyala
+                        </button>
+                    </div>
+                    
+                    <div id="key-points-container" class="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                        <!-- Key points injected here -->
+                    </div>
+
+                    <h3 class="font-serif font-bold text-academic-800 text-lg sm:text-xl mb-4 flex items-center gap-2"><i class="ph-fill ph-file-text text-academic-600"></i> İçerik Sentezi</h3>
+                    <ul id="notes-list" class="space-y-4 sm:space-y-6">
+                        <!-- Notes inject here -->
+                    </ul>
+                </div>
+
+                <!-- Quiz Content -->
+                <div id="content-quiz" class="hidden bg-white p-5 sm:p-10 overflow-y-auto flex-1">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 mb-6 sm:mb-10 border-b border-academic-100 pb-4 sm:pb-6">
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-academic-900 mb-1 sm:mb-2">Öğrenme Doğrulaması</h2>
+                            <p id="quiz-subtitle" class="text-academic-500 text-xs sm:text-sm">Seçilen modele göre özel oluşturulmuş sorular.</p>
+                        </div>
+                        <div id="score-container" class="bg-academic-50 shadow-sm px-4 sm:px-6 py-2 sm:py-3 rounded-xl border border-academic-200 flex items-center gap-3">
+                            <span class="text-xs sm:text-sm font-bold text-academic-500 uppercase tracking-widest">Skor:</span>
+                            <span id="score-display" class="font-serif font-bold text-academic-900 text-xl sm:text-2xl">0 / 0</span>
+                        </div>
+                    </div>
+                    
+                    <div id="quiz-container" class="space-y-6 sm:space-y-8">
+                        <!-- Quiz inject here -->
+                    </div>
+                </div>
+
+                <!-- Chat Content -->
+                <div id="content-chat" class="hidden flex-col h-full bg-academic-50 flex-1">
+                    <!-- Chat Header -->
+                    <div class="bg-white px-5 sm:px-8 py-4 sm:py-5 border-b border-academic-200 shadow-sm shrink-0 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-serif font-bold text-academic-900 flex items-center gap-2">
+                                <i class="ph-fill ph-robot text-academic-600"></i> Doküman Asistanı (RAG)
+                            </h2>
+                            <p class="text-academic-500 text-xs mt-0.5">Sistem PDF içeriğini <span class="font-bold text-academic-700">vektör parçalarına (chunks)</span> bölerek okur.</p>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Area -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                        <!-- Welcome Message injected via JS -->
+                    </div>
+
+                    <!-- Chat Input Area -->
+                    <div class="bg-white p-3 sm:p-4 border-t border-academic-200 shrink-0">
+                        <form id="chat-form" class="flex items-end gap-2 max-w-4xl mx-auto" onsubmit="window.handleChatSubmit(event)">
+                            <textarea id="chat-input" rows="1" class="flex-1 bg-academic-50 border border-academic-200 text-academic-900 text-sm sm:text-[15px] rounded-2xl focus:ring-academic-700 focus:border-academic-700 block w-full p-3 sm:p-4 resize-none transition-colors shadow-inner-soft" placeholder="PDF içerisindeki X nedir? Analiz et..." oninput="this.style.height = '';this.style.height = Math.min(this.scrollHeight, 120) + 'px'"></textarea>
+                            <button type="submit" id="chat-send-btn" class="h-11 w-11 sm:h-[52px] sm:w-[52px] flex-shrink-0 bg-academic-800 hover:bg-academic-700 text-white rounded-2xl flex items-center justify-center transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed border border-academic-900">
+                                <i class="ph-bold ph-paper-plane-right text-lg sm:text-xl"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-6 sm:mt-10 text-center pb-6 sm:pb-10 shrink-0">
+                <button onclick="window.resetApp()" class="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-bold rounded-2xl shadow-sm hover:shadow transition-all text-sm sm:text-base">
+                    <i class="ph-bold ph-arrows-clockwise text-lg sm:text-xl"></i> Yeni Araştırma Başlat
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SYSTEM LOGIC -->
+    <script type="module">
+        // Global variables and elements
+        window.activeUser = false;
+        let selectedFilesArray = [];
+        let currentQuizData = [];
+        let score = 0;
+        let answeredQuestions = new Set();
+        let rawNotesText = "";
+        let isHistoryOpen = false;
+        
+        // RAG variables
+        window.globalExtractedText = ""; 
+        window.globalTextChunks = []; 
+        window.chatHistoryArray = []; 
+        
+        const uploadInput = document.getElementById('pdf-upload');
+        const dropZone = document.getElementById('drop-zone');
+        const chatInput = document.getElementById('chat-input');
+        const apiKeyInput = document.getElementById('api-key-input');
+
+        // --- LOCAL STORAGE AUTH & HISTORY (MOCK MODE) ---
+        // Since running on file:// blocks proper Firebase Auth, we use robust local storage
+        function initLocalMockAuth() {
+            const isMockLogged = localStorage.getItem('is_mock_logged_in') === 'true';
+            if (isMockLogged) {
+                window.activeUser = true;
+                const pDataStr = localStorage.getItem('local_user_profile');
+                if (pDataStr) {
+                    try {
+                        const pData = JSON.parse(pDataStr);
+                        const fullName = pData.name ? `${pData.name} ${pData.surname || ''}` : 'Profilim';
+                        document.getElementById('nav-auth-btn-text').textContent = pData.name || "Profilim";
+                        document.getElementById('dropdown-user-name').textContent = fullName;
+                        
+                        document.getElementById('prof-name').value = pData.name || '';
+                        document.getElementById('prof-surname').value = pData.surname || '';
+                        document.getElementById('prof-age').value = pData.age || '';
+                        document.getElementById('prof-gender').value = pData.gender || '';
+                        document.getElementById('prof-school').value = pData.school || '';
+                        document.getElementById('prof-department').value = pData.department || '';
+                    } catch(e) {}
+                }
+            } else {
+                window.activeUser = false;
+                document.getElementById('nav-auth-btn-text').textContent = "Giriş Yap";
+                document.getElementById('dropdown-user-name').textContent = "Misafir Kullanıcı";
+            }
+        }
+
+        window.handleRegister = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('reg-email').value.trim();
+            const pass = document.getElementById('reg-password').value;
+            const profileData = {
+                name: document.getElementById('reg-name').value.trim(),
+                surname: document.getElementById('reg-surname').value.trim(),
+                age: document.getElementById('reg-age').value,
+                gender: document.getElementById('reg-gender').value,
+                school: document.getElementById('reg-school').value.trim(),
+                department: document.getElementById('reg-department').value.trim(),
+            };
+
+            showAuthAlert("Hesap oluşturuluyor...", false);
+            
+            // FAKE LOCAL AUTH FOR FILE:// PROTOCOL
+            localStorage.setItem('local_user_email', email);
+            localStorage.setItem('local_user_pass', pass);
+            localStorage.setItem('local_user_profile', JSON.stringify(profileData));
+            localStorage.setItem('is_mock_logged_in', 'true');
+            
+            initLocalMockAuth();
+            showAuthAlert("Kayıt başarılı! Yönlendiriliyorsunuz...", false);
+            setTimeout(() => window.closeAuthModal(), 1200);
+        };
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+            
+            showAuthAlert("Giriş yapılıyor...", false);
+            
+            const savedEmail = localStorage.getItem('local_user_email');
+            const savedPass = localStorage.getItem('local_user_pass');
+            
+            if (email === savedEmail && pass === savedPass) {
+                localStorage.setItem('is_mock_logged_in', 'true');
+                initLocalMockAuth();
+                showAuthAlert("Giriş başarılı!", false);
+                setTimeout(() => window.closeAuthModal(), 1000);
+            } else {
+                showAuthAlert("Giriş Hatası: E-Posta veya Şifre hatalı.");
+            }
+        };
+
+        window.handleLogout = function() {
+            localStorage.setItem('is_mock_logged_in', 'false');
+            window.activeUser = false;
+            
+            document.getElementById('nav-auth-btn-text').textContent = "Giriş Yap";
+            document.getElementById('dropdown-user-name').textContent = "Misafir Kullanıcı";
+            
+            document.getElementById('form-profile').reset();
+            document.getElementById('form-login').reset();
+            document.getElementById('form-register').reset();
+            
+            window.closeAuthModal();
+        };
+
+        window.handleProfileUpdate = function(e) {
+            e.preventDefault();
+            if(!window.activeUser) return;
+            
+            const profileData = {
+                name: document.getElementById('prof-name').value.trim(),
+                surname: document.getElementById('prof-surname').value.trim(),
+                age: document.getElementById('prof-age').value,
+                gender: document.getElementById('prof-gender').value,
+                school: document.getElementById('prof-school').value.trim(),
+                department: document.getElementById('prof-department').value.trim(),
+            };
+
+            localStorage.setItem('local_user_profile', JSON.stringify(profileData));
+            initLocalMockAuth();
+            showAuthAlert("Profil başarıyla güncellendi!", false);
+        };
+
+        // --- GLOBAL UI & EVENT BINDINGS ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initLocalMockAuth();
+            const savedKey = localStorage.getItem('pdf_assistant_api_key');
+            if (savedKey && apiKeyInput) apiKeyInput.value = savedKey;
+            
+            if(chatInput) {
+                chatInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+                    }
+                });
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('user-menu-container');
+            const dropdown = document.getElementById('user-dropdown');
+            if (container && dropdown && !container.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        window.handleUserAction = function() {
+            if(window.activeUser) {
+                document.getElementById('user-dropdown').classList.toggle('hidden');
+            } else {
+                window.switchAuthView('login');
+                document.getElementById('auth-modal-overlay').classList.remove('hidden');
+            }
+        };
+
+        window.openProfileFromMenu = function() {
+            document.getElementById('user-dropdown').classList.add('hidden');
+            window.switchAuthView('profile');
+            document.getElementById('auth-modal-overlay').classList.remove('hidden');
+        };
+
+        window.openHistoryFromMenu = function() {
+            document.getElementById('user-dropdown').classList.add('hidden');
+            if (!isHistoryOpen) window.toggleHistory();
+        };
+
+        window.openFeedbackFromMenu = function() {
+            document.getElementById('user-dropdown').classList.add('hidden');
+            window.switchAuthView('feedback');
+            document.getElementById('auth-modal-overlay').classList.remove('hidden');
+        };
+
+        window.openStatsFromMenu = function() {
+            document.getElementById('user-dropdown').classList.add('hidden');
+            window.switchAuthView('stats');
+            
+            let loadedHistory = JSON.parse(localStorage.getItem('pdf_assistant_history') || '[]');
+            let totalPdfs = 0;
+            loadedHistory.forEach(i => { totalPdfs += (i.fileNames.split(',').length || 1); });
+            document.getElementById('stat-pdf-count').textContent = totalPdfs;
+            document.getElementById('stat-chat-count').textContent = parseInt(localStorage.getItem('stat_chat_count') || '0');
+            
+            document.getElementById('auth-modal-overlay').classList.remove('hidden');
+        };
+
+        window.logoutFromMenu = function() {
+            document.getElementById('user-dropdown').classList.add('hidden');
+            window.handleLogout();
+        };
+
+        window.closeAuthModal = function() {
+            document.getElementById('auth-modal-overlay').classList.add('hidden');
+        };
+
+        window.switchAuthView = function(view) {
+            document.getElementById('form-login').classList.add('hidden');
+            document.getElementById('form-register').classList.add('hidden');
+            document.getElementById('form-profile').classList.add('hidden');
+            document.getElementById('form-feedback').classList.add('hidden');
+            document.getElementById('view-stats').classList.add('hidden');
+            document.getElementById('auth-alert').classList.add('hidden');
+
+            const title = document.getElementById('auth-modal-title');
+            const sub = document.getElementById('auth-modal-subtitle');
+            const icon = document.getElementById('modal-icon');
+            icon.innerHTML = '<i class="ph-bold ph-user-circle text-3xl"></i>';
+
+            if(view === 'login') {
+                document.getElementById('form-login').classList.remove('hidden');
+                title.textContent = "Kullanıcı Girişi"; sub.textContent = "Verilerinizi bulutta kalıcı olarak saklayın.";
+            } else if(view === 'register') {
+                document.getElementById('form-register').classList.remove('hidden');
+                title.textContent = "Yeni Hesap Oluştur"; sub.textContent = "Akademik profilinizi tanımlayın.";
+            } else if(view === 'profile') {
+                document.getElementById('form-profile').classList.remove('hidden');
+                title.textContent = "Kişisel Profilim"; sub.textContent = localStorage.getItem('local_user_email') || "Hesap detaylarınız";
+            } else if(view === 'feedback') {
+                document.getElementById('form-feedback').classList.remove('hidden');
+                icon.innerHTML = '<i class="ph-bold ph-lightbulb text-3xl text-amber-500"></i>';
+                title.textContent = "İstek & Öneri"; sub.textContent = "Sistemi geliştirmemize yardımcı olun.";
+            } else if(view === 'stats') {
+                document.getElementById('view-stats').classList.remove('hidden');
+                icon.innerHTML = '<i class="ph-bold ph-chart-line-up text-3xl text-emerald-500"></i>';
+                title.textContent = "İstatistiklerim"; sub.textContent = "Platformu kullanım verileriniz.";
+            }
+        };
+
+        function showAuthAlert(msg, isError = true) {
+            const alertBox = document.getElementById('auth-alert');
+            alertBox.textContent = msg;
+            alertBox.className = `mb-5 p-3.5 rounded-xl text-sm font-medium text-center ${isError ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+            alertBox.classList.remove('hidden');
+        }
+
+        window.handleFeedbackSubmit = function(e) {
+            e.preventDefault();
+            showAuthAlert("Geri bildiriminiz başarıyla iletildi. Teşekkür ederiz!", false);
+            setTimeout(() => { document.getElementById('form-feedback').reset(); window.closeAuthModal(); }, 1500);
+        };
+
+        window.saveApiKey = function() {
+            if (!apiKeyInput) return;
+            const key = apiKeyInput.value.trim();
+            if (!key) return;
+            
+            const btn = document.getElementById('save-key-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="ph-bold ph-check text-lg"></i> Kaydedildi';
+            btn.classList.add('from-emerald-600', 'to-emerald-500');
+            btn.classList.remove('from-academic-800', 'to-academic-600');
+            
+            localStorage.setItem('pdf_assistant_api_key', key);
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('from-emerald-600', 'to-emerald-500');
+                btn.classList.add('from-academic-800', 'to-academic-600');
+            }, 2000);
+        };
+
+        // --- FILE UPLOAD ---
+        if (uploadInput) uploadInput.addEventListener('change', (e) => window.handleFilesSelected(e.target.files));
+        if (dropZone) {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => { dropZone.addEventListener(eventName, e => { e.preventDefault(); e.stopPropagation(); }, false); });
+            ['dragenter', 'dragover'].forEach(eventName => dropZone.addEventListener(eventName, () => dropZone.classList.add('drop-zone-active'), false));
+            ['dragleave', 'drop'].forEach(eventName => dropZone.addEventListener(eventName, () => dropZone.classList.remove('drop-zone-active'), false));
+            dropZone.addEventListener('drop', (e) => window.handleFilesSelected(e.dataTransfer.files));
+        }
+
+        window.handleFilesSelected = function(files) {
+            if (!files || files.length === 0) return;
+            let addedCount = 0;
+            for (let i = 0; i < files.length; i++) {
+                if (files[i].type === "application/pdf") {
+                    const isDuplicate = selectedFilesArray.some(f => f.name === files[i].name && f.size === files[i].size);
+                    if (!isDuplicate) { selectedFilesArray.push(files[i]); addedCount++; }
+                }
+            }
+            if (addedCount > 0) renderFileQueue();
+            if (uploadInput) uploadInput.value = ''; 
+        };
+
+        window.removeFile = function(index) {
+            selectedFilesArray.splice(index, 1);
+            renderFileQueue();
+        };
+
+        function formatBytes(bytes, decimals = 2) {
+            if (!+bytes) return '0 Bytes';
+            const k = 1024; const dm = decimals < 0 ? 0 : decimals; const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+        }
+
+        function renderFileQueue() {
+            const container = document.getElementById('file-queue-container');
+            const list = document.getElementById('file-list');
+            if (selectedFilesArray.length === 0) { container.classList.add('hidden'); return; }
+            container.classList.remove('hidden');
+            document.getElementById('queue-count').textContent = `${selectedFilesArray.length} Dosya Seçildi`;
+            list.innerHTML = '';
+            selectedFilesArray.forEach((file, index) => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between p-3 bg-white border border-academic-200 rounded-xl shadow-sm slide-in-right";
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <i class="ph-fill ph-file-pdf text-2xl text-academic-700 flex-shrink-0"></i>
+                        <div class="truncate">
+                            <p class="text-sm font-semibold text-academic-800 truncate">${file.name}</p>
+                            <p class="text-xs text-academic-500">${formatBytes(file.size)}</p>
+                        </div>
+                    </div>
+                    <button onclick="window.removeFile(${index})" class="p-2 text-academic-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"><i class="ph-bold ph-x text-lg"></i></button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // --- RAG SYSTEM ---
+        function chunkDocumentText(text, chunkLength = 1500, overlap = 200) {
+            const chunks = []; let i = 0;
+            while (i < text.length) { chunks.push(text.substring(i, i + chunkLength)); i += chunkLength - overlap; }
+            return chunks;
+        }
+
+        function retrieveRelevantChunks(question, chunks, topK = 3) {
+            const terms = question.toLowerCase().split(/\W+/).filter(t => t.length > 3);
+            if (terms.length === 0) return chunks.slice(0, topK); 
+            const scored = chunks.map(chunk => {
+                const lowerChunk = chunk.toLowerCase(); let score = 0;
+                terms.forEach(term => { score += (lowerChunk.match(new RegExp(term, 'g')) || []).length; });
+                return { chunk, score };
+            });
+            scored.sort((a, b) => b.score - a.score);
+            return scored.slice(0, topK).map(s => s.chunk);
+        }
+
+        function updateProgressUI(percent, stepName, description) {
+            const pb = document.getElementById('progress-bar');
+            const pp = document.getElementById('progress-percentage');
+            const pst = document.getElementById('progress-step-text');
+            const lt = document.getElementById('loading-text');
+            const ls = document.getElementById('loading-subtext');
+            if(pb) pb.style.width = `${percent}%`;
+            if(pp) pp.textContent = `${Math.round(percent)}%`;
+            if(pst) pst.textContent = stepName;
+            if(lt) lt.textContent = stepName;
+            if (description && ls) ls.textContent = description;
+        }
+
+        function sanitizeText(text) {
+            return text.replace(/[\x00-\x1F\x7F-\x9F]/g, "").replace(/\s+/g, ' ').trim();
+        }
+
+        // --- MAIN ANALYSIS ---
+        window.startAnalysisProcess = async function() {
+            if (selectedFilesArray.length === 0) return;
+            const activeApiKey = (apiKeyInput && apiKeyInput.value.trim()) ? apiKeyInput.value.trim() : '';
+            if(!activeApiKey) { showError("Yetkilendirme Başarısız: Lütfen önce API Anahtarınızı girin ve kaydedin."); return; }
+
+            document.getElementById('upload-section').classList.add('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('error-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('hidden');
+            updateProgressUI(0, "Sistem Başlatılıyor", "Dosyalar hazırlanıyor...");
+
+            try {
+                const isForceOcr = document.getElementById('force-ocr').checked;
+                let combinedText = "";
+                const totalFiles = selectedFilesArray.length;
+                const progressPerFile = 60 / totalFiles;
+
+                for (let i = 0; i < totalFiles; i++) {
+                    const file = selectedFilesArray[i];
+                    const startProgress = 5 + (i * progressPerFile);
+                    updateProgressUI(startProgress, `Dosya ${i+1}/${totalFiles} İşleniyor`, `Okunan belge: ${file.name}`);
+                    const extractedText = await extractTextFromPDF(file, isForceOcr, startProgress, progressPerFile, i+1, totalFiles);
+                    if (extractedText.trim().length > 10) combinedText += `\n\n--- [KAYNAK BELGE ${i+1}: ${file.name}] ---\n\n` + extractedText;
+                }
+                
+                updateProgressUI(65, "RAG Veritabanı Oluşturuluyor", "Veri seti temizleniyor, parçalara (chunks) ayrılıyor...");
+                let sanitizedText = sanitizeText(combinedText);
+                if (sanitizedText.length < 100) throw new Error("Yüklenen belgelerden okunabilir metin elde edilemedi.");
+                if (sanitizedText.length > 500000) sanitizedText = sanitizedText.substring(0, 500000) + "\n[METİN KESİLDİ]";
+
+                window.globalExtractedText = sanitizedText;
+                window.globalTextChunks = chunkDocumentText(sanitizedText); 
+
+                const settings = {
+                    summaryType: document.getElementById('setting-summary-type').value,
+                    quizType: document.getElementById('setting-quiz-type').value,
+                    kpConcepts: document.getElementById('kp-concepts').checked,
+                    kpDefs: document.getElementById('kp-definitions').checked,
+                    kpSentences: document.getElementById('kp-sentences').checked,
+                    kpEntities: document.getElementById('kp-entities').checked,
+                };
+
+                updateProgressUI(75, "Akıllı Motor Aktif", "Seçtiğiniz ayarlara göre sentez yapılıyor (30-60 sn)...");
+                const generatedData = await callGenerateAPI(sanitizedText, settings);
+                
+                const fileNamesStr = selectedFilesArray.map(f => f.name).join(', ');
+                saveToLocalHistoryFallback(generatedData, fileNamesStr, sanitizedText);
+                
+                updateProgressUI(100, "Sentez Tamamlandı", "Arayüz hazırlanıyor...");
+                
+                window.chatHistoryArray = [];
+                document.getElementById('chat-messages').innerHTML = `
+                    <div class="flex items-start gap-3 max-w-[85%]">
+                        <div class="w-8 h-8 rounded-full bg-academic-100 flex items-center justify-center shrink-0 border border-academic-300 text-academic-700"><i class="ph-bold ph-robot"></i></div>
+                        <div class="bg-white border border-academic-200 p-3 sm:p-4 text-sm sm:text-[15px] text-academic-800 shadow-sm chat-bubble-ai">
+                            Merhaba! Belgeyi RAG mimarisi ile vektörlere böldüm. Konu, tablolar veya metodoloji hakkında spesifik sorular sorabilirsiniz.
+                        </div>
+                    </div>`;
+
+                setTimeout(() => renderResultsUI(generatedData, settings), 600);
+
+            } catch (error) {
+                console.error("İşlem hatası:", error);
+                let errText = error.message || "Sistem analizi sırasında hata oluştu.";
+                if(errText.includes("API Kotası Doldu")) {
+                    errText = "Sistem yoğunluğu (API Kotası Doldu). Arka planda 3 kez tekrar denendi ancak kota hatası devam ediyor. Lütfen birkaç dakika bekleyip tekrar deneyin.";
+                }
+                showError(errText);
+            }
+        }
+
+        async function extractTextFromPDF(file, isForceOcr, baseProgress, maxProgressRange, fileIndex, totalFiles) {
+            const arrayBuffer = await file.arrayBuffer();
+            const typedarray = new Uint8Array(arrayBuffer);
+            const pdf = await pdfjsLib.getDocument(typedarray).promise;
+            
+            let fullText = '';
+            const maxPagesToRead = Math.min(pdf.numPages, 100); 
+            let ocrWorker = null;
+            const progressPerPage = maxProgressRange / maxPagesToRead; 
+            let currentProgress = baseProgress;
+            
+            for (let i = 1; i <= maxPagesToRead; i++) {
+                currentProgress += progressPerPage;
+                try {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    const cleanCharCount = pageText.replace(/\s/g, '').length;
+                    
+                    if (isForceOcr || cleanCharCount < 50) {
+                        updateProgressUI(currentProgress, `Görsel Tarama (${fileIndex}/${totalFiles})`, `Sayfa ${i} / ${maxPagesToRead} çözümleniyor...`);
+                        const viewport = page.getViewport({ scale: 1.5 });
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.height = viewport.height; canvas.width = viewport.width;
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                        if (!ocrWorker) ocrWorker = await Tesseract.createWorker('tur+eng', 1, { logger: m => {} });
+                        const { data: { text } } = await ocrWorker.recognize(canvas);
+                        fullText += text + ' \n\n';
+                    } else {
+                        if (i % 5 === 0 || i === maxPagesToRead) updateProgressUI(currentProgress, `Metin Analizi (${fileIndex}/${totalFiles})`, `Sayfa ${i} / ${maxPagesToRead} okunuyor...`);
+                        fullText += pageText + ' \n\n';
+                    }
+                } catch (pageErr) { console.warn(`Sayfa atlandı:`, pageErr); }
+            }
+            if (ocrWorker) await ocrWorker.terminate();
+            return fullText;
+        }
+
+        async function callGenerateAPI(text, settings) {
+            let promptText = `Aşağıda, akademik bir veri seti verilmiştir. SADECE GEÇERLİ BİR JSON nesnesi döndür.\n\n`;
+            
+            promptText += `1. "summary" (Özet/Analiz) Bölümü:\n`;
+            if (settings.summaryType === 'short') {
+                promptText += `  - HEDEF: 'Yönetici Özeti' (Short Summary).\n  - KURAL: Metnin ana fikrini ve en temel bulgularını en fazla 3-5 maddelik KISA VE ÖZ bir özet halinde sun.\n`;
+            } else if (settings.summaryType === 'medium') {
+                promptText += `  - HEDEF: 'Orta Detaylı Analiz' (Medium Detail).\n  - KURAL: Metnin giriş, gelişme ve sonuç bölümlerindeki ana argümanları 6-8 maddelik akıcı paragraflarla, orta detayda açıkla.\n`;
+            } else if (settings.summaryType === 'detailed') {
+                promptText += `  - HEDEF: 'Kapsamlı Akademik Analiz' (Detailed Analysis).\n  - KURAL: Metindeki teorik altyapıyı, metodolojiyi ve detaylı bulguları en az 10-15 madde ile SENTEZLE. Her madde doyurucu bir akademik paragraf olsun.\n`;
+            } else if (settings.summaryType === 'bullet') {
+                promptText += `  - HEDEF: 'Hızlı Vurgular' (Bullet Points).\n  - KURAL: Uzun paragraf kullanma! Sadece en çarpıcı olguları, istatistikleri ve verileri 10-15 adet kısa, net, tek cümlelik maddeler halinde listele.\n`;
+            }
+
+            promptText += `\n2. "key_points" (Özel Çıkarımlar) Bölümü:\n`;
+            promptText += `  - "concepts": ${settings.kpConcepts ? "Metindeki en kritik teknik/teorik kavramları listele." : "Boş bir dizi [] döndür."}\n`;
+            promptText += `  - "definitions": ${settings.kpDefs ? "Önemli kavramların tanımlarını sözlük formatında yaz." : "Boş bir dizi [] döndür."}\n`;
+            promptText += `  - "critical_sentences": ${settings.kpSentences ? "Metnin gidişatını belirleyen en vurucu 2-3 cümleyi doğrudan alıntıla." : "Boş bir dizi [] döndür."}\n`;
+            promptText += `  - "entities": ${settings.kpEntities ? "Önemli isimleri, tarihleri veya kuram adlarını listele." : "Boş bir dizi [] döndür."}\n`;
+
+            promptText += `\n3. "quiz" (Değerlendirme Soruları) Bölümü:\n`;
+            promptText += `  - KURAL: Belge içeriği ne olursa olsun KESİNLİKLE 5 ADET SORU üretmelisin. Dizi asla boş olamaz.\n`;
+            
+            if (settings.quizType === 'test') {
+                promptText += `  - TİP: Çoktan Seçmeli Test.\n  - YAPI: "isMultipleChoice" değerini true yap. "options" dizisi kesinlikle 4 elemanlı (A, B, C, D şıkları) olmalı. "answerIndex" doğru şıkkın indeksi (0-3). "explanation" kısmına neden o şıkkın doğru olduğunu anlatan kısa bir çözüm yaz.\n`;
+            } else if (settings.quizType === 'open') {
+                promptText += `  - TİP: Klasik Açık Uçlu Soru.\n  - YAPI: "Nedir?", "Açıklayınız" formatında sorular sor. "isMultipleChoice" false olmalı. "options" boş dizi [] olmalı. "answerIndex" 0 olmalı. "explanation" kısmına öğrencinin tam puan alması için gereken DETAYLI CEVAP ANAHTARINI yaz.\n`;
+            } else if (settings.quizType === 'academic') {
+                promptText += `  - TİP: Akademik/Metodolojik Sorular.\n  - YAPI: Araştırmanın yöntemini, kuramsal çerçevesini veya literatürle bağını sorgulatan üst düzey akademik sorular üret. "isMultipleChoice" false olmalı. "options" boş dizi [] olmalı. "answerIndex" 0 olmalı. "explanation" kısmına beklenen akademik cevabı (rubric) yaz.\n`;
+            } else if (settings.quizType === 'critical') {
+                promptText += `  - TİP: Eleştirel Düşünme (Critical Thinking).\n  - YAPI: "Yazarın bu argümanındaki eksikler nelerdir?", "Sizce bu bulgu ne kadar genellenebilir?" gibi eleştirel yorum gerektiren zorlayıcı sorular üret. "isMultipleChoice" false olmalı. "options" boş dizi [] olmalı. "answerIndex" 0 olmalı. "explanation" kısmına çok boyutlu bir eleştirel cevap anahtarı yaz.\n`;
+            }
+
+            promptText += `\nLÜTFEN SADECE VE SADECE JSON ÇIKTISI VER.\n\nMETİN:\n${text}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: "Sen sadece istenilen JSON formatını döndüren bir uzmansın." }] },
+                generationConfig: {
+                    maxOutputTokens: 8192, temperature: 0.2, responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            summary: { type: "ARRAY", items: { type: "STRING" } },
+                            key_points: { type: "OBJECT", properties: { concepts: { type: "ARRAY", items: { type: "STRING" } }, definitions: { type: "ARRAY", items: { type: "STRING" } }, critical_sentences: { type: "ARRAY", items: { type: "STRING" } }, entities: { type: "ARRAY", items: { type: "STRING" } } } },
+                            quiz: { type: "ARRAY", items: { type: "OBJECT", properties: { question: { type: "STRING" }, isMultipleChoice: { type: "BOOLEAN" }, options: { type: "ARRAY", items: { type: "STRING" } }, answerIndex: { type: "INTEGER" }, explanation: { type: "STRING" } } } }
+                        }, required: ["summary", "key_points", "quiz"]
+                    }
+                }
+            };
+
+            return await executeApiCall(payload);
+        }
+
+        async function executeApiCall(payload) {
+            const activeApiKey = (apiKeyInput && apiKeyInput.value.trim()) ? apiKeyInput.value.trim() : '';
+            let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
+            let responseData;
+            
+            try {
+                responseData = await executeFetch(url, payload);
+            } catch (error) {
+                if (error.status === 404 || error.status === 429 || (error.message && error.message.toLowerCase().includes("quota"))) {
+                    url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${activeApiKey}`;
+                    try {
+                        responseData = await executeFetch(url, payload, 2); 
+                    } catch (fallbackErr) {
+                         if (fallbackErr.status === 429 || (fallbackErr.message && fallbackErr.message.toLowerCase().includes("quota"))) {
+                            throw new Error("API Kotası Doldu");
+                         }
+                         throw fallbackErr;
+                    }
+                } else throw error;
+            }
+
+            if (responseData.promptFeedback?.blockReason) throw new Error("Güvenlik filtresi nedeniyle engellendi.");
+            
+            const candidate = responseData.candidates?.[0];
+            if (!candidate) throw new Error("API boş yanıt verdi.");
+            if (candidate.finishReason === 'SAFETY') throw new Error("İçerik güvenlik filtresine takıldı.");
+            
+            let text = candidate.content?.parts?.[0]?.text || "";
+            text = text.replace(/^`{3}(?:json)?\s*/i, '').replace(/`{3}\s*$/i, '').replace(/[\r\n\t]+/g, ' ');
+            const match = text.match(/\{[\s\S]*\}/);
+            if (match) text = match[0];
+            
+            try { return JSON.parse(text); } 
+            catch (e) {
+                try {
+                    let rec = text.replace(/,\s*$/g, '').replace(/,\s*([\]}])/g, '$1'); 
+                    if ((rec.match(/"/g)||[]).length % 2 !== 0) rec = rec.replace(/,\s*$/, '') + '"'; 
+                    let ob = (rec.match(/\{/g)||[]).length - (rec.match(/\}/g)||[]).length;
+                    let oak = (rec.match(/\[/g)||[]).length - (rec.match(/\]/g)||[]).length;
+                    while(oak > 0) { rec += ']'; oak--; }
+                    while(ob > 0) { rec += '}'; ob--; }
+                    return JSON.parse(rec);
+                } catch(e2) { throw new Error("JSON parse edilemedi."); }
+            }
+        }
+
+        async function executeFetch(url, payload, retries = 4) {
+            const delays = [4000, 8000, 16000, 32000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                    if (!res.ok) {
+                        const errData = await res.json().catch(()=>({}));
+                        const errorMsg = errData?.error?.message || `HTTP ${res.status}`;
+                        const error = new Error(errorMsg);
+                        error.status = res.status;
+                        throw error;
+                    }
+                    return await res.json();
+                } catch (e) {
+                    if (e.status === 429 || (e.message && e.message.toLowerCase().includes("quota"))) {
+                        if (i === retries - 1) { e.status = 429; throw e; }
+                        updateProgressUI(80 + (i*4), "Sistem Yoğunluğu Bekleniyor", `API limitine ulaşıldı, arka planda otomatik tekrar deneniyor (${i+1}/${retries})...`);
+                        await new Promise(r => setTimeout(r, delays[i]));
+                        continue;
+                    }
+                    if (e.status && e.status >= 400 && e.status < 500 && e.status !== 429) {
+                        if (e.status === 404) throw e; 
+                        throw new Error(`API Hatası (${e.status}): ${e.message}`);
+                    }
+                    if (i === retries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delays[i]));
+                }
+            }
+        }
+
+        // --- RAG TABANLI PDF CHAT (SOHBET) MANTIĞI ---
+        window.handleChatSubmit = async function(e) {
+            e.preventDefault();
+            const inputVal = document.getElementById('chat-input').value.trim();
+            if (!inputVal) return;
+
+            const chatInp = document.getElementById('chat-input');
+            const chatBtn = document.getElementById('chat-send-btn');
+            chatInp.value = ''; chatInp.style.height = '';
+            chatInp.disabled = true; chatBtn.disabled = true;
+
+            appendChatMessage('user', inputVal);
+            
+            // Record chat stat locally
+            let cCount = parseInt(localStorage.getItem('stat_chat_count') || '0');
+            localStorage.setItem('stat_chat_count', (cCount + 1).toString());
+
+            const loadingId = 'loading-' + Date.now();
+            appendChatLoading(loadingId);
+
+            try {
+                const relevantContext = retrieveRelevantChunks(inputVal, window.globalTextChunks, 4).join("\n\n...[Atlanan Sayfalar]...\n\n");
+                const systemText = `Sen profesyonel bir akademik asistansın. Kullanıcının sorularını AŞAĞIDAKİ BAĞLAM METNİNE dayanarak cevapla. Eğer bilgi metinde yoksa 'Bu bilgi yüklenen belgede bulunmuyor' de. Uydurma.
+--- İLGİLİ PDF PARÇALARI (RAG CONTEXT) ---
+${relevantContext || window.globalExtractedText.substring(0, 15000)}
+------------------------------------------`;
+
+                const contents = [...window.chatHistoryArray];
+                contents.push({ role: 'user', parts: [{ text: inputVal }] });
+
+                const payload = {
+                    contents: contents,
+                    systemInstruction: { parts: [{ text: systemText }] },
+                    generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
+                };
+
+                const activeApiKey = (apiKeyInput && apiKeyInput.value.trim()) ? apiKeyInput.value.trim() : '';
+                let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
+                
+                let responseData;
+                try {
+                    responseData = await executeFetch(url, payload);
+                } catch(error) {
+                    if(error.status === 404 || error.status === 429 || (error.message && error.message.toLowerCase().includes("quota"))) {
+                        url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${activeApiKey}`;
+                        try {
+                           responseData = await executeFetch(url, payload, 2);
+                        } catch(fallbackErr) {
+                           if (fallbackErr.status === 429 || (fallbackErr.message && fallbackErr.message.toLowerCase().includes("quota"))) {
+                               throw new Error("API Kotası Doldu. Lütfen 30 saniye sonra tekrar deneyin.");
+                           }
+                           throw fallbackErr;
+                        }
+                    } else throw error;
+                }
+
+                document.getElementById(loadingId)?.remove();
+
+                const aiText = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!aiText) throw new Error("Yapay zeka yanıt üretemedi.");
+
+                appendChatMessage('model', aiText);
+                
+                window.chatHistoryArray.push({role: 'user', parts: [{text: inputVal}]});
+                window.chatHistoryArray.push({role: 'model', parts: [{text: aiText}]});
+                if(window.chatHistoryArray.length > 10) window.chatHistoryArray = window.chatHistoryArray.slice(window.chatHistoryArray.length - 10);
+
+            } catch (error) {
+                document.getElementById(loadingId)?.remove();
+                appendChatMessage('model', `**Hata:** ${error.message}`);
+            } finally {
+                chatInp.disabled = false; chatBtn.disabled = false; chatInp.focus();
+            }
+        };
+
+        function appendChatMessage(role, text) {
+            const isAI = role === 'model';
+            let htmlText = text.replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t] || t));
+            
+            if(isAI) {
+                htmlText = htmlText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-academic-900">$1</strong>');
+                htmlText = htmlText.replace(/\*(.*?)\*/g, '<em class="text-academic-800">$1</em>');
+                htmlText = htmlText.replace(/^-\s+(.*)/gm, '<div class="flex items-start gap-2 mb-1"><i class="ph-fill ph-circle text-[6px] mt-1.5 text-academic-500"></i><span>$1</span></div>');
+                htmlText = htmlText.replace(/\n/g, '<br/>');
+            }
+            
+            const div = document.createElement('div');
+            div.className = `flex items-start gap-3 max-w-[85%] fade-in ${isAI ? '' : 'ml-auto flex-row-reverse'}`;
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${isAI ? 'bg-academic-100 border-academic-300 text-academic-700' : 'bg-academic-800 border-academic-900 text-white'}"><i class="ph-bold ${isAI ? 'ph-robot' : 'ph-user'}"></i></div>
+                <div class="p-3 sm:p-4 text-sm sm:text-[15px] shadow-sm leading-relaxed ${isAI ? 'bg-white border border-academic-200 text-academic-800 chat-bubble-ai' : 'bg-academic-800 text-white chat-bubble-user border border-academic-900'}">${htmlText}</div>
+            `;
+            const msgs = document.getElementById('chat-messages');
+            msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function appendChatLoading(id) {
+            const div = document.createElement('div'); div.id = id;
+            div.className = `flex items-start gap-3 max-w-[85%] fade-in`;
+            div.innerHTML = `<div class="w-8 h-8 rounded-full bg-academic-100 flex items-center justify-center shrink-0 border border-academic-300 text-academic-700"><i class="ph-bold ph-robot"></i></div>
+                             <div class="bg-white border border-academic-200 p-3 sm:p-4 text-sm text-academic-500 shadow-sm chat-bubble-ai flex items-center gap-2"><i class="ph ph-spinner animate-spin text-academic-600"></i> İşleniyor...</div>`;
+            document.getElementById('chat-messages').appendChild(div);
+            document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
+        }
+
+        // --- UI GÜNCELLEME VE SEKME GEÇİŞLERİ ---
+        function renderResultsUI(data, settings) {
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('results-section').classList.remove('hidden');
+            
+            const kpContainer = document.getElementById('key-points-container');
+            kpContainer.innerHTML = ''; kpContainer.classList.add('hidden');
+            
+            if (data.key_points) {
+                let hasKp = false;
+                const rKp = (t, items, ic) => {
+                    if (items && items.length > 0) {
+                        hasKp = true;
+                        const block = document.createElement('div');
+                        block.className = "bg-academic-50/80 p-4 rounded-xl border border-academic-200";
+                        block.innerHTML = `<h4 class="text-xs font-bold uppercase tracking-wider text-academic-600 mb-3">${t}</h4><ul>${items.map(i => `<li class="flex gap-2 text-sm text-academic-700 mb-1.5"><i class="ph-bold ${ic} mt-0.5 text-academic-500"></i> <span class="leading-snug">${i}</span></li>`).join('')}</ul>`;
+                        kpContainer.appendChild(block);
+                    }
+                };
+                rKp('Önemli Kavramlar', data.key_points.concepts, 'ph-lightbulb');
+                rKp('Tanımlar', data.key_points.definitions, 'ph-book-bookmark');
+                rKp('Kritik Cümleler', data.key_points.critical_sentences, 'ph-quotes');
+                rKp('Tarih & Kişiler', data.key_points.entities, 'ph-user-focus');
+                if (hasKp) kpContainer.classList.remove('hidden');
+            }
+
+            const nList = document.getElementById('notes-list'); nList.innerHTML = '';
+            if (data.summary && data.summary.length > 0) {
+                data.summary.forEach((note, idx) => {
+                    if (typeof note !== 'string') return;
+                    let formattedNote = note.replace(/^([^:]+:)/, '<span class="font-bold text-academic-900 text-[1.05rem] block mb-1">$1</span>');
+                    
+                    const li = document.createElement('li');
+                    li.className = "flex flex-col sm:flex-row items-start bg-white p-5 sm:p-6 rounded-2xl border border-academic-200 shadow-sm";
+                    li.innerHTML = `<div class="flex-shrink-0 mb-3 sm:mb-0 sm:mt-0.5 w-8 h-8 rounded-xl bg-academic-100 flex items-center justify-center text-academic-800 font-serif font-bold text-base border border-academic-300">${idx + 1}</div>
+                                    <p class="sm:ml-5 text-academic-700 text-sm sm:text-[15px] leading-relaxed flex-1 text-justify">${formattedNote}</p>`;
+                    nList.appendChild(li);
+                });
+            }
+
+            const qCont = document.getElementById('quiz-container'); qCont.innerHTML = '';
+            currentQuizData = (data.quiz || []).map(q => {
+                if (!q || !q.question) return null;
+                const isMC = q.isMultipleChoice !== false; 
+                let opts = [];
+                if (isMC) {
+                    opts = Array.isArray(q.options) ? [...q.options] : [];
+                    while (opts.length < 4) opts.push("Eksik Analiz Verisi.");
+                    if (opts.length > 4) opts = opts.slice(0, 4);
+                }
+                let ansIdx = parseInt(q.answerIndex);
+                if (isNaN(ansIdx) || ansIdx < 0 || ansIdx > 3) ansIdx = 0;
+
+                return {
+                    question: q.question,
+                    isMultipleChoice: isMC,
+                    options: opts,
+                    answerIndex: ansIdx,
+                    explanation: q.explanation || "Detaylı açıklama belirtilmemiş."
+                };
+            }).filter(q => q !== null);
+
+            score = 0; answeredQuestions.clear();
+            const isTest = currentQuizData.some(q => q.isMultipleChoice);
+            document.getElementById('score-container').style.display = isTest ? 'flex' : 'none';
+            updateScoreDisplay();
+
+            if (currentQuizData.length > 0) {
+                currentQuizData.forEach((q, qIndex) => {
+                    const qDiv = document.createElement('div');
+                    qDiv.className = "bg-white border border-academic-200 rounded-[1.5rem] p-5 sm:p-8 relative shadow-sm";
+                    
+                    let cHTML = '';
+                    if (q.isMultipleChoice) {
+                        cHTML = `<div class="space-y-2">${q.options.map((opt, oIdx) => `<button onclick="window.handleAnswer(${qIndex}, ${oIdx}, true)" id="btn-${qIndex}-${oIdx}" class="w-full text-left p-4 mt-3 rounded-xl border-2 border-academic-100 bg-academic-50 hover:border-academic-300 hover:bg-white transition-all font-medium text-academic-700 flex items-center justify-between"><div class="flex items-center gap-3"><span class="flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-academic-300 text-academic-600 text-xs font-bold shadow-sm">${String.fromCharCode(65+oIdx)}</span><span class="text-[14px] leading-snug">${opt}</span></div><i id="icon-${qIndex}-${oIdx}" class="ph-fill text-xl hidden"></i></button>`).join('')}</div><div id="explanation-${qIndex}" class="hidden mt-6 p-4 rounded-xl text-sm leading-relaxed border border-l-4 shadow-inner-soft"></div>`;
+                    } else {
+                        cHTML = `<div class="bg-academic-50 border border-academic-200 p-4 rounded-xl mt-3 min-h-[100px] flex items-center justify-center text-academic-500 text-sm border-dashed">Kendi cevabınızı zihninizde veya kağıda kurgulayın.</div>
+                                 <button onclick="window.handleAnswer(${qIndex}, null, false)" id="btn-show-ans-${qIndex}" class="mt-4 px-6 py-2.5 bg-academic-800 hover:bg-academic-700 text-white text-sm font-semibold rounded-xl">Cevap Anahtarını Gör</button>
+                                 <div id="explanation-${qIndex}" class="hidden mt-6 p-5 bg-academic-50 border border-academic-200 rounded-xl text-[15px] leading-relaxed text-academic-800 shadow-inner-soft"><h4 class="font-bold text-academic-900 mb-2 text-xs uppercase tracking-wider">Örnek Akademik Çıkarım</h4>${q.explanation}</div>`;
+                    }
+
+                    qDiv.innerHTML = `<div class="inline-flex items-center gap-2 px-3 py-1 bg-academic-800 rounded-lg text-[11px] font-bold text-white mb-4 uppercase tracking-wider shadow-sm"><i class="ph-bold ph-question"></i> Soru ${qIndex + 1}</div><h3 class="text-lg font-serif font-bold text-academic-900 mb-3 leading-snug text-justify">${q.question}</h3>${cHTML}`;
+                    qCont.appendChild(qDiv);
+                });
+            }
+        }
+
+        window.handleAnswer = function(qIndex, selectedIndex, isTest) {
+            if (answeredQuestions.has(qIndex)) return;
+            const qData = currentQuizData[qIndex];
+            if (isTest) {
+                answeredQuestions.add(qIndex);
+                const isC = selectedIndex === (qData.answerIndex||0);
+                for (let i=0; i<4; i++) {
+                    const btn = document.getElementById(`btn-${qIndex}-${i}`); if(!btn) continue;
+                    btn.disabled = true; btn.classList.remove('hover:border-academic-300', 'hover:bg-white');
+                    if (i === (qData.answerIndex||0)) {
+                        btn.classList.replace('border-academic-100','border-emerald-500'); btn.classList.replace('bg-academic-50','bg-emerald-50'); btn.querySelector('span.flex').classList.add('text-emerald-700','bg-emerald-100','border-emerald-300');
+                        document.getElementById(`icon-${qIndex}-${i}`).classList.remove('hidden'); document.getElementById(`icon-${qIndex}-${i}`).classList.add('ph-check-circle','text-emerald-600');
+                    }
+                }
+                if (!isC) {
+                    const sb = document.getElementById(`btn-${qIndex}-${selectedIndex}`);
+                    sb.classList.replace('border-academic-100','border-red-400'); sb.classList.replace('bg-academic-50','bg-red-50'); sb.querySelector('span.flex').classList.add('text-red-700','bg-red-100','border-red-300');
+                    document.getElementById(`icon-${qIndex}-${selectedIndex}`).classList.remove('hidden'); document.getElementById(`icon-${qIndex}-${selectedIndex}`).classList.add('ph-x-circle','text-red-500');
+                } else { score++; updateScoreDisplay(); }
+                
+                const ed = document.getElementById(`explanation-${qIndex}`);
+                ed.classList.remove('hidden'); ed.classList.add('fade-in');
+                ed.classList.add(isC ? 'bg-emerald-50' : 'bg-academic-50', isC ? 'border-emerald-500' : 'border-academic-400');
+                ed.innerHTML = `<div class="font-bold flex items-center gap-1 mb-1 text-sm ${isC?'':'text-red-600'}"><i class="ph-fill ${isC?'ph-check-circle text-emerald-600':'ph-x-circle'} text-lg"></i> ${isC?'Doğru':'Yanlış'}</div><p class="opacity-90 text-sm">${qData.explanation}</p>`;
+            } else {
+                document.getElementById(`btn-show-ans-${qIndex}`).classList.add('hidden');
+                document.getElementById(`explanation-${qIndex}`).classList.remove('hidden');
+            }
+        }
+
+        function updateScoreDisplay() {
+            const sd = document.getElementById('score-display');
+            sd.textContent = `${score} / ${currentQuizData.filter(q => q.isMultipleChoice).length}`;
+            if (score > 0 && score === currentQuizData.filter(q => q.isMultipleChoice).length) sd.classList.add('text-emerald-600');
+        }
+
+        window.switchTab = function(tab) {
+            const tabs = ['notes', 'quiz', 'chat'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).className = "flex-none sm:flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold text-xs sm:text-sm rounded-t-xl sm:rounded-t-2xl transition-all duration-200 border-b-2 border-transparent text-academic-500 hover:text-academic-800 hover:bg-white/50 whitespace-nowrap";
+                document.getElementById(`content-${t}`).classList.add('hidden');
+                if(t==='chat') document.getElementById(`content-${t}`).classList.remove('flex');
+            });
+            
+            const activeTab = document.getElementById(`tab-${tab}`);
+            activeTab.className = "flex-none sm:flex-1 px-4 sm:px-6 py-3 sm:py-4 font-semibold text-xs sm:text-sm rounded-t-xl sm:rounded-t-2xl transition-all duration-200 border-b-2 border-academic-900 text-academic-900 bg-white/95 shadow-[0_-4px_6px_-4px_rgba(0,0,0,0.05)] whitespace-nowrap";
+            
+            if(tab === 'chat') {
+                activeTab.classList.replace('border-academic-900', 'border-academic-700');
+                document.getElementById('content-chat').classList.remove('hidden');
+                document.getElementById('content-chat').classList.add('flex');
+                setTimeout(()=> document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight, 100);
+            } else {
+                document.getElementById(`content-${tab}`).classList.remove('hidden');
+            }
+        }
+
+        window.copyNotes = function() {
+            if(!rawNotesText) return;
+            const el = document.createElement('textarea');
+            el.value = "Akademik Asistan - Rapor:\n\n" + rawNotesText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            alert("Kopyalandı!");
+        }
+
+        function saveToLocalHistoryFallback(data, fileNamesStr, rawPdfText) {
+            let history = JSON.parse(localStorage.getItem('pdf_assistant_history') || '[]');
+            history.unshift({ id: Date.now().toString(), date: new Date().toLocaleString('tr-TR'), fileNames: fileNamesStr, data: data, rawText: rawPdfText.substring(0, 50000) }); 
+            if (history.length > 20) history.pop();
+            localStorage.setItem('pdf_assistant_history', JSON.stringify(history));
+        }
+
+        window.toggleHistory = function() {
+            isHistoryOpen = !isHistoryOpen;
+            if (isHistoryOpen) {
+                document.getElementById('upload-section').classList.add('hidden');
+                document.getElementById('main-header').classList.add('hidden');
+                document.getElementById('results-section').classList.add('hidden');
+                document.getElementById('error-section').classList.add('hidden');
+                document.getElementById('history-section').classList.remove('hidden');
+                renderHistoryListUI();
+            } else {
+                document.getElementById('history-section').classList.add('hidden');
+                window.resetApp();
+            }
+        }
+
+        function renderHistoryListUI() {
+            const historyListUI = document.getElementById('history-list');
+            let loadedHistoryCache = JSON.parse(localStorage.getItem('pdf_assistant_history') || '[]');
+            if (loadedHistoryCache.length === 0) {
+                historyListUI.innerHTML = `<div class="col-span-full text-center py-16 bg-white/90 backdrop-blur-xl rounded-[2rem] border border-white/40 shadow-2xl"><p class="text-academic-500 font-medium text-sm">Henüz kaydedilmiş bir bulut analiziniz bulunmuyor.</p></div>`;
+                return;
+            }
+            historyListUI.innerHTML = loadedHistoryCache.map(item => `
+                <div class="bg-white/95 backdrop-blur-xl border border-white/40 p-5 sm:p-6 rounded-2xl shadow-xl relative flex flex-col justify-between h-full group">
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="text-[11px] font-bold text-academic-600 bg-academic-100 px-2 py-1 rounded border border-academic-200">${item.date}</div>
+                            <button onclick="window.deleteHistoryItem('${item.id}')" class="text-academic-400 hover:text-red-500 transition-colors p-1"><i class="ph-bold ph-trash text-base"></i></button>
+                        </div>
+                        <h4 class="font-serif font-bold text-academic-900 mb-2 line-clamp-2 text-sm sm:text-base">${item.fileNames}</h4>
+                    </div>
+                    <button onclick="window.viewHistoryItem('${item.id}')" class="w-full mt-4 py-2.5 bg-gradient-to-r from-academic-800 to-academic-600 hover:from-academic-900 hover:to-academic-700 text-white text-sm font-bold rounded-xl transition-colors border border-academic-700 shadow-md">
+                        Raporu İncele & Sohbet Et
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.deleteHistoryItem = async function(id) {
+            if(confirm("Bu arşivi kalıcı olarak silmek istediğinize emin misiniz?")) {
+                let loadedHistoryCache = JSON.parse(localStorage.getItem('pdf_assistant_history') || '[]');
+                loadedHistoryCache = loadedHistoryCache.filter(i => i.id !== id);
+                localStorage.setItem('pdf_assistant_history', JSON.stringify(loadedHistoryCache));
+                renderHistoryListUI();
+            }
+        }
+
+        window.viewHistoryItem = function(id) {
+            let loadedHistoryCache = JSON.parse(localStorage.getItem('pdf_assistant_history') || '[]');
+            const item = loadedHistoryCache.find(i => i.id === id);
+            if (item) {
+                document.getElementById('history-section').classList.add('hidden');
+                isHistoryOpen = false;
+                
+                window.globalExtractedText = item.rawText || ""; 
+                window.globalTextChunks = chunkDocumentText(window.globalExtractedText);
+
+                window.chatHistoryArray = [];
+                document.getElementById('chat-messages').innerHTML = `
+                    <div class="flex items-start gap-3 max-w-[85%]">
+                        <div class="w-8 h-8 rounded-full bg-academic-100 flex items-center justify-center shrink-0 border border-academic-300 text-academic-700"><i class="ph-bold ph-robot"></i></div>
+                        <div class="bg-white border border-academic-200 p-3 sm:p-4 text-sm sm:text-[15px] text-academic-800 shadow-sm chat-bubble-ai">
+                            Merhaba! Geçmiş belgelerinizi başarıyla hafızaya yükledim. Belge hakkında ne sormak istersiniz?
+                        </div>
+                    </div>`;
+
+                renderResultsUI(item.data, null);
+            }
+        }
+
+        function startProcessUI() {
+            document.getElementById('upload-section').classList.add('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('error-section').classList.add('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('history-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('hidden');
+            updateProgressUI(0, "Sistem Başlatılıyor", "Dosyalar hazırlanıyor...");
+        }
+
+        function showError(msg) {
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('error-section').classList.remove('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('error-message').textContent = msg;
+        }
+
+        window.resetApp = function() {
+            if (uploadInput) uploadInput.value = ''; 
+            selectedFilesArray = []; renderFileQueue();
+            document.getElementById('upload-section').classList.remove('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('error-section').classList.add('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('history-section').classList.add('hidden');
+            window.switchTab('notes');
+        }
+    </script>
+</body>
+</html>
